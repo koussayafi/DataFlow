@@ -57,6 +57,9 @@ SQL Analytics
 - dim_date
 - fact_orders
 
+## SQL Analytics
+![Sales Analysis](docs/screenshots/sales_analysis.png)
+
 ## Project Execution
 
 Install the Python dependency:
