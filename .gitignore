@@ -1,0 +1,23 @@
+
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Generated data
+data/processed/
+data/rejected/
+
+# Logs
+logs/
+*.log
+
+# IDE
+.vscode/
+.idea/

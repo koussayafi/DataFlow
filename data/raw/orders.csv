@@ -1,0 +1,7 @@
+order_id,customer_id,product_id,quantity,unit_price,order_date,status
+1001,1,101,1,2500,2026-12-01,Completed
+1002,2,102,2,45,2026-12-02,Completed
+1003,3,104,1,1800,2026-12-03,Pending
+1004,1,103,1,120,2026-12-04,Completed
+1005,5,105,2,250,2026-12-05,Cancelled
+1006,4,101,1,2500,2026-12-06,Completed
