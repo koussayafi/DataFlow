@@ -1,4 +1,8 @@
+import os
+import psycopg2
+from dotenv import load_dotenv
 
+load_dotenv()
 from extract import extract_data
 import psycopg2
 from getpass import getpass
@@ -53,11 +57,11 @@ def run_pipeline():
     print("\n========== POSTGRESQL LOADING ==========\n")
 
     connection = psycopg2.connect(
-        host="localhost",
-        port="5432",
-        database="dataflow_db",
-        user="postgres",
-        password=getpass("PostgreSQL password: ")
+    host=os.getenv("DB_HOST", "localhost"),
+    port=os.getenv("DB_PORT", "5432"),
+    database=os.getenv("DB_NAME", "dataflow_db"),
+    user=os.getenv("DB_USER", "postgres"),
+    password=os.getenv("DB_PASSWORD")
     )
 
     try:

@@ -21,3 +21,10 @@ logs/
 # IDE
 .vscode/
 .idea/
+
+
+DB_HOST=host.docker.internal
+DB_PORT=5432
+DB_NAME=dataflow_db
+DB_USER=postgres
+DB_PASSWORD=koussay

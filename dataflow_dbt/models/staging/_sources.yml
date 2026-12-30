@@ -1,0 +1,40 @@
+version: 2
+
+sources:
+  - name: dataflow
+    schema: staging
+    description: "Tables sources du projet DataFlow"
+
+    tables:
+      - name: customers
+        columns:
+          - name: customer_id
+            data_tests:
+              - unique
+              - not_null
+
+      - name: products
+        columns:
+          - name: product_id
+            data_tests:
+              - unique
+              - not_null
+
+      - name: orders
+        columns:
+          - name: order_id
+            data_tests:
+              - unique
+              - not_null
+          - name: customer_id
+            data_tests:
+              - relationships:
+                  arguments:
+                    to: source('dataflow', 'customers')
+                    field: customer_id
+          - name: product_id
+            data_tests:
+              - relationships:
+                  arguments:
+                    to: source('dataflow', 'products')
+                    field: product_id

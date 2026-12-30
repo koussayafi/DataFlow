@@ -1,0 +1,32 @@
+version: 2
+
+models:
+  - name: mart_revenue_by_country
+    description: "Chiffre d'affaires par pays"
+    columns:
+      - name: country
+        data_tests:
+          - not_null
+          - unique
+      - name: total_revenue
+        data_tests:
+          - not_null
+
+  - name: mart_revenue_by_category
+    description: "Chiffre d'affaires par catégorie"
+    columns:
+      - name: category
+        data_tests:
+          - not_null
+          - unique
+      - name: total_revenue
+        data_tests:
+          - not_null
+
+  - name: mart_customer_analysis
+    description: "Analyse des commandes et revenus par client"
+    columns:
+      - name: customer_id
+        data_tests:
+          - not_null
+          - unique
