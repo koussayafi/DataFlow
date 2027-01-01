@@ -1,89 +1,124 @@
 
-def transform_customers(customers):
+def transform_dataset(data, rules, dataset_name="Dataset"):
+    """
+    Generic Transformation Engine.
+    Applies configurable transformations to any dataset.
+    """
 
-    transformed_customers = []
+    transformed_data = []
 
-    for customer in customers:
+    for index, original_row in enumerate(data, start=1):
 
-        # Nettoyer les espaces
-        customer["first_name"] = customer["first_name"].strip().title()
-        customer["last_name"] = customer["last_name"].strip().title()
+        row = original_row.copy()
 
-        # Uniformiser le pays
-        customer["country"] = customer["country"].strip().title()
+        try:
 
-        # Uniformiser l'email
-        customer["email"] = customer["email"].strip().lower()
+            # 1. Remove unnecessary spaces
+            for field in rules.get("strip", []):
+                if row.get(field) is not None:
+                    row[field] = str(row[field]).strip()
 
-        # Vérifier les données obligatoires
-        if not customer["customer_id"]:
-            continue
+            # 2. Title Case
+            for field in rules.get("title", []):
+                if row.get(field) is not None:
+                    row[field] = str(row[field]).strip().title()
 
-        if not customer["email"]:
-            continue
+            # 3. Lowercase
+            for field in rules.get("lower", []):
+                if row.get(field) is not None:
+                    row[field] = str(row[field]).strip().lower()
 
-        transformed_customers.append(customer)
+            # 4. Uppercase
+            for field in rules.get("upper", []):
+                if row.get(field) is not None:
+                    row[field] = str(row[field]).strip().upper()
+
+            # 5. Convert data types
+            for field, data_type in rules.get("convert", {}).items():
+
+                value = row.get(field)
+
+                if value is None or str(value).strip() == "":
+                    raise ValueError(f"Empty value in {field}")
+
+                if data_type == "integer":
+                    row[field] = int(value)
+
+                elif data_type == "float":
+                    row[field] = float(value)
+
+                elif data_type == "string":
+                    row[field] = str(value)
+
+                else:
+                    raise ValueError(
+                        f"Unsupported type '{data_type}' for {field}"
+                    )
+
+            # 6. Calculate new columns
+            for new_field, calculation in rules.get(
+                "calculations", {}
+            ).items():
+
+                operation = calculation["operation"]
+                fields = calculation["fields"]
+
+                if operation == "multiply":
+
+                    result = 1
+
+                    for field in fields:
+                        result *= float(row[field])
+
+                    row[new_field] = result
+
+                elif operation == "add":
+
+                    row[new_field] = sum(
+                        float(row[field]) for field in fields
+                    )
+
+                else:
+                    raise ValueError(
+                        f"Unsupported calculation: {operation}"
+                    )
+
+            transformed_data.append(row)
+
+        except (ValueError, TypeError, KeyError) as error:
+
+            raise ValueError(
+                f"Transformation failed in {dataset_name}, "
+                f"row {index}: {error}"
+            ) from error
 
     print(
-        f"[TRANSFORM] Customers: "
-        f"{len(customers)} -> {len(transformed_customers)}"
+        f"[TRANSFORM] {dataset_name}: "
+        f"{len(data)} -> {len(transformed_data)}"
     )
 
-    return transformed_customers
+    return transformed_data
 
 
-def transform_products(products):
-
-    transformed_products = []
-
-    for product in products:
-
-        product["product_name"] = product["product_name"].strip().title()
-        product["category"] = product["category"].strip().title()
-
-        # Convertir le prix en nombre décimal
-        product["price"] = float(product["price"])
-
-        if product["price"] <= 0:
-            continue
-
-        transformed_products.append(product)
-
-    print(
-        f"[TRANSFORM] Products: "
-        f"{len(products)} -> {len(transformed_products)}"
+def transform_customers(customers, rules):
+    return transform_dataset(
+        customers,
+        rules,
+        "Customers"
     )
 
-    return transformed_products
 
-
-def transform_orders(orders):
-
-    transformed_orders = []
-
-    for order in orders:
-
-        order["quantity"] = int(order["quantity"])
-        order["unit_price"] = float(order["unit_price"])
-
-        order["status"] = order["status"].strip().title()
-
-        # Calculer le montant de la commande
-        order["total_amount"] = (
-            order["quantity"] * order["unit_price"]
-        )
-
-        if order["quantity"] <= 0:
-            continue
-
-        if order["unit_price"] <= 0:
-            continue
-
-        transformed_orders.append(order)
-
-    print(
-        f"[TRANSFORM] Orders: "
-        f"{len(orders)} -> {len(transformed_orders)}"
+def transform_products(products, rules):
+    return transform_dataset(
+        products,
+        rules,
+        "Products"
     )
 
-    return transformed_orders
+
+def transform_orders(orders, rules):
+    return transform_dataset(
+        orders,
+        rules,
+        "Orders"
+    )

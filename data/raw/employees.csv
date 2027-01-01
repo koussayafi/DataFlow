@@ -1,0 +1,5 @@
+employee_id,first_name,last_name,email,salary,department
+E001,ali,ben salah,ali@gmail.com,2500,it
+E002,sarah,martin,sarah@gmail.com,3200,finance
+E003,youssef,trabelsi,youssef@gmail.com,2800,marketing
+E004,amina,ben ali,amina@gmail.com,3000,it

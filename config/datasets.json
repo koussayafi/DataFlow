@@ -1,0 +1,147 @@
+
+{
+    "customers": {
+        "required": [
+            "customer_id",
+            "first_name",
+            "last_name",
+            "email"
+        ],
+        "unique": [
+            "customer_id"
+        ],
+        "email": [
+            "email"
+        ],
+        "transformations": {
+            "title": [
+                "first_name",
+                "last_name",
+                "country"
+            ],
+            "lower": [
+                "email"
+            ],
+            "convert": {}
+        }
+    },
+
+    "products": {
+        "required": [
+            "product_id",
+            "product_name",
+            "category",
+            "price"
+        ],
+        "unique": [
+            "product_id"
+        ],
+        "numeric": [
+            "price"
+        ],
+        "positive": [
+            "price"
+        ],
+        "transformations": {
+            "title": [
+                "product_name",
+                "category"
+            ],
+            "lower": [],
+            "convert": {
+                "price": "float"
+            }
+        }
+    },
+
+    "orders": {
+        "required": [
+            "order_id",
+            "customer_id",
+            "product_id",
+            "quantity",
+            "unit_price",
+            "order_date",
+            "status"
+        ],
+        "unique": [
+            "order_id"
+        ],
+        "numeric": [
+            "quantity",
+            "unit_price"
+        ],
+        "integer": [
+            "quantity"
+        ],
+        "positive": [
+            "quantity",
+            "unit_price"
+        ],
+        "dates": {
+            "order_date": "%Y-%m-%d"
+        },
+        "allowed": {
+            "status": [
+                "Completed",
+                "Pending",
+                "Cancelled"
+            ]
+        },
+        "transformations": {
+            "title": [
+                "status"
+            ],
+            "lower": [],
+            "convert": {
+                "quantity": "integer",
+                "unit_price": "float"
+            },
+            "calculations": {
+                "total_amount": {
+                    "operation": "multiply",
+                    "fields": [
+                        "quantity",
+                        "unit_price"
+                    ]
+                }
+            }
+        }
+    }
+    ,
+"employees": {
+    "required": [
+        "employee_id",
+        "first_name",
+        "last_name",
+        "email",
+        "salary",
+        "department"
+    ],
+    "unique": [
+        "employee_id"
+    ],
+    "email": [
+        "email"
+    ],
+    "numeric": [
+        "salary"
+    ],
+    "positive": [
+        "salary"
+    ],
+    "transformations": {
+        "title": [
+            "first_name",
+            "last_name",
+            "department"
+        ],
+        "lower": [
+            "email"
+        ],
+        "convert": {
+            "salary": "float"
+        }
+    }
+}
+}

@@ -3,193 +3,149 @@ import re
 from datetime import datetime
 
 
-def validate_customers(customers):
+def validate_dataset(data, rules):
+    """
+    Generic Data Quality Engine.
+    Validates any dataset using configurable rules.
+    """
 
     valid = []
     rejected = []
-    seen_ids = set()
 
-    for customer in customers:
+    seen_values = {
+        field: set()
+        for field in rules.get("unique", [])
+    }
 
+    for original_row in data:
+
+        row = original_row.copy()
         reasons = []
 
-        customer_id = customer["customer_id"].strip()
-        email = customer["email"].strip()
-        first_name = customer["first_name"].strip()
-        last_name = customer["last_name"].strip()
+        # 1. Required fields
+        for field in rules.get("required", []):
 
-        # 1. Vérifier les champs obligatoires
-        if not customer_id:
-            reasons.append("Missing customer ID")
+            value = row.get(field)
 
-        if not first_name or not last_name:
-            reasons.append("Missing customer name")
+            if value is None or str(value).strip() == "":
+                reasons.append(f"Missing required field: {field}")
 
-        if not email:
-            reasons.append("Missing email")
+        # 2. Email validation
+        for field in rules.get("email", []):
 
-        # 2. Vérifier le format de l'email
-        elif not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email):
-            reasons.append("Invalid email format")
+            value = row.get(field)
 
-        # 3. Vérifier les doublons
-        if customer_id:
+            if value is not None and str(value).strip():
 
-            if customer_id in seen_ids:
-                reasons.append("Duplicate customer ID")
+                if not re.match(
+                    r"^[^@\s]+@[^@\s]+\.[^@\s]+$",
+                    str(value).strip()
+                ):
+                    reasons.append(f"Invalid email format: {field}")
 
+        # 3. Numeric validation
+        for field in rules.get("numeric", []):
+
+            value = row.get(field)
+
+            try:
+                number = float(value)
+
+                if field in rules.get("integer", []):
+                    if not number.is_integer():
+                        raise ValueError()
+
+                if field in rules.get("positive", []) and number <= 0:
+                    reasons.append(f"Value must be positive: {field}")
+
+            except (ValueError, TypeError):
+                reasons.append(f"Invalid numeric value: {field}")
+
+        # 4. Allowed values
+        for field, allowed_values in rules.get("allowed", {}).items():
+
+            value = row.get(field)
+
+            if value is not None and str(value).strip():
+
+                normalized_value = str(value).strip().title()
+
+                if normalized_value not in allowed_values:
+                    reasons.append(f"Invalid value for: {field}")
+
+        # 5. Date validation
+        for field, date_format in rules.get("dates", {}).items():
+
+            value = row.get(field)
+
+            try:
+                datetime.strptime(str(value).strip(), date_format)
+
+            except (ValueError, TypeError, AttributeError):
+                reasons.append(f"Invalid date: {field}")
+
+        # 6. Unique values
+        for field in rules.get("unique", []):
+
+            value = row.get(field)
+
+            if value is None:
+                continue
+
+            value = str(value).strip()
+
+            if not value:
+                continue
+
+            if value in seen_values[field]:
+                reasons.append(f"Duplicate value: {field}")
             else:
-                seen_ids.add(customer_id)
+                seen_values[field].add(value)
 
-        # Classer les données
+        # 7. Foreign key validation
+        for field, reference_values in rules.get("foreign_keys", {}).items():
+
+            value = row.get(field)
+
+            if value is None or str(value).strip() not in reference_values:
+                reasons.append(f"Unknown reference: {field}")
+
+        # 8. Classification
         if reasons:
-
-            customer["rejection_reason"] = "; ".join(reasons)
-            rejected.append(customer)
-
+            row["rejection_reason"] = "; ".join(reasons)
+            rejected.append(row)
         else:
-            valid.append(customer)
+            valid.append(row)
 
     return valid, rejected
 
 
-def validate_products(products):
-
-    valid = []
-    rejected = []
-    seen_ids = set()
-
-    for product in products:
-
-        reasons = []
-
-        product_id = product["product_id"].strip()
-
-        # Vérifier les informations obligatoires
-        if not product_id:
-            reasons.append("Missing product ID")
-
-        if not product["product_name"].strip():
-            reasons.append("Missing product name")
-
-        if not product["category"].strip():
-            reasons.append("Missing category")
-
-        # Vérifier le prix
-        try:
-            price = float(product["price"])
-
-            if price <= 0:
-                reasons.append("Price must be positive")
-
-        except (ValueError, TypeError):
-            reasons.append("Invalid product price")
-
-        # Vérifier les doublons
-        if product_id:
-
-            if product_id in seen_ids:
-                reasons.append("Duplicate product ID")
-
-            else:
-                seen_ids.add(product_id)
-
-        if reasons:
-
-            product["rejection_reason"] = "; ".join(reasons)
-            rejected.append(product)
-
-        else:
-            valid.append(product)
-
-    return valid, rejected
+def validate_customers(customers, rules):
+    return validate_dataset(customers, rules)
 
 
-def validate_orders(orders, customers, products):
+def validate_products(products, rules):
+    return validate_dataset(products, rules)
 
-    valid = []
-    rejected = []
-    seen_ids = set()
 
-    # Récupérer les identifiants existants
+def validate_orders(orders, customers, products, rules):
+
+    # Foreign key references
     customer_ids = {
-        customer["customer_id"]
+        str(customer["customer_id"]).strip()
         for customer in customers
     }
 
     product_ids = {
-        product["product_id"]
+        str(product["product_id"]).strip()
         for product in products
     }
 
-    allowed_statuses = {
-        "Completed",
-        "Pending",
-        "Cancelled"
+    rules = rules.copy()
+
+    rules["foreign_keys"] = {
+        "customer_id": customer_ids,
+        "product_id": product_ids
     }
 
-    for order in orders:
-
-        reasons = []
-
-        order_id = order["order_id"].strip()
-        customer_id = order["customer_id"].strip()
-        product_id = order["product_id"].strip()
-
-        # Vérifier les identifiants
-        if not order_id:
-            reasons.append("Missing order ID")
-
-        if order_id in seen_ids and order_id:
-            reasons.append("Duplicate order ID")
-
-        elif order_id:
-            seen_ids.add(order_id)
-
-        # Vérifier les relations
-        if customer_id not in customer_ids:
-            reasons.append("Unknown customer ID")
-
-        if product_id not in product_ids:
-            reasons.append("Unknown product ID")
-
-        # Vérifier la quantité
-        try:
-            quantity = int(order["quantity"])
-
-            if quantity <= 0:
-                reasons.append("Invalid quantity")
-
-        except (ValueError, TypeError):
-            reasons.append("Invalid quantity")
-
-        # Vérifier le prix
-        try:
-            price = float(order["unit_price"])
-
-            if price <= 0:
-                reasons.append("Invalid unit price")
-
-        except (ValueError, TypeError):
-            reasons.append("Invalid unit price")
-
-        # Vérifier la date
-        try:
-            datetime.strptime(order["order_date"], "%Y-%m-%d")
-
-        except ValueError:
-            reasons.append("Invalid order date")
-
-        # Vérifier le statut
-        if order["status"].strip().title() not in allowed_statuses:
-            reasons.append("Invalid order status")
-
-        if reasons:
-
-            order["rejection_reason"] = "; ".join(reasons)
-            rejected.append(order)
-
-        else:
-            valid.append(order)
-
-    return valid, rejected
+    return validate_dataset(orders, rules)
